@@ -95,7 +95,7 @@ func (c *ChannelBind) BatchSize() int { return 1 }
 func (c *ChannelBind) SetMark(mark uint32) error { return nil }
 
 func (c *ChannelBind) makeReceiveFunc(ch chan []byte) conn.ReceiveFunc {
-	return func(bufs []*buffer.Buffer, sizes []int, eps []conn.Endpoint) (n int, err error) {
+	return func(bufs []*buffer.Buffer, eps []conn.Endpoint) (n int, err error) {
 		select {
 		case <-c.closeSignal:
 			return 0, net.ErrClosed
@@ -104,7 +104,7 @@ func (c *ChannelBind) makeReceiveFunc(ch chan []byte) conn.ReceiveFunc {
 				bufs[0] = buffer.New(make([]byte, buffer.MaxMessageSize), nil)
 			}
 			copied := copy(bufs[0].Data(), rx)
-			sizes[0] = copied
+			bufs[0].Size = copied
 			eps[0] = c.target6
 			return 1, nil
 		}

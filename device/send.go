@@ -231,7 +231,6 @@ func (device *Device) RoutineReadFromTUN() {
 		bufs        = make([]*buffer.Buffer, batchSize)
 		elemsByPeer = make(map[*Peer]*QueueOutboundElementsContainer, batchSize)
 		count       = 0
-		sizes       = make([]int, batchSize)
 		offset      = MessageEncapsulatingTransportSize + MessageTransportHeaderSize
 	)
 
@@ -240,10 +239,10 @@ func (device *Device) RoutineReadFromTUN() {
 	}()
 
 	for {
-		count, readErr = device.tun.device.Read(bufs, sizes, offset)
+		count, readErr = device.tun.device.Read(bufs, offset)
 
 		for i := 0; i < count; i++ {
-			packet := bufs[i].Data()[offset : offset+sizes[i]]
+			packet := bufs[i].Data()[offset : offset+bufs[i].Size]
 			if len(packet) < 1 {
 				continue
 			}

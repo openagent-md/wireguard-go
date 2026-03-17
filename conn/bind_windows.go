@@ -417,20 +417,20 @@ retry:
 	return n, &ep, nil
 }
 
-func (bind *WinRingBind) receiveIPv4(bufs []*buffer.Buffer, sizes []int, eps []Endpoint) (int, error) {
+func (bind *WinRingBind) receiveIPv4(bufs []*buffer.Buffer, eps []Endpoint) (int, error) {
 	bind.mu.RLock()
 	defer bind.mu.RUnlock()
 	n, ep, err := bind.v4.Receive(bufs[0].Data(), &bind.isOpen)
-	sizes[0] = n
+	bufs[0].Size = n
 	eps[0] = ep
 	return 1, err
 }
 
-func (bind *WinRingBind) receiveIPv6(bufs []*buffer.Buffer, sizes []int, eps []Endpoint) (int, error) {
+func (bind *WinRingBind) receiveIPv6(bufs []*buffer.Buffer, eps []Endpoint) (int, error) {
 	bind.mu.RLock()
 	defer bind.mu.RUnlock()
 	n, ep, err := bind.v6.Receive(bufs[0].Data(), &bind.isOpen)
-	sizes[0] = n
+	bufs[0].Size = n
 	eps[0] = ep
 	return 1, err
 }

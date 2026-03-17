@@ -334,7 +334,7 @@ func (tun *NativeTun) Events() <-chan Event {
 	return tun.events
 }
 
-func (tun *NativeTun) Read(bufs []*buffer.Buffer, sizes []int, offset int) (int, error) {
+func (tun *NativeTun) Read(bufs []*buffer.Buffer, offset int) (int, error) {
 	select {
 	case err := <-tun.errors:
 		return 0, err
@@ -347,7 +347,7 @@ func (tun *NativeTun) Read(bufs []*buffer.Buffer, sizes []int, offset int) (int,
 		if n < 4 {
 			return 0, err
 		}
-		sizes[0] = n - 4
+		bufs[0].Size = n - 4
 		return 1, err
 	}
 }

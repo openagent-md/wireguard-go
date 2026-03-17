@@ -429,7 +429,7 @@ func handleVirtioRead(in []byte, bufs []*buffer.Buffer, pool buffer.Source, offs
 	return GSOSplit(in, options, bufs, pool, offset)
 }
 
-func (tun *NativeTun) Read(bufs []*buffer.Buffer, sizes []int, offset int) (int, error) {
+func (tun *NativeTun) Read(bufs []*buffer.Buffer, offset int) (int, error) {
 	tun.readOpMu.Lock()
 	defer tun.readOpMu.Unlock()
 	select {
@@ -453,16 +453,9 @@ func (tun *NativeTun) Read(bufs []*buffer.Buffer, sizes []int, offset int) (int,
 			return 0, err
 		}
 		if tun.vnetHdr {
-			count, err := handleVirtioRead(readInto[:n], bufs, tun.bufPool, offset)
-			if err != nil {
-				return 0, err
-			}
-			for i := 0; i < count; i++ {
-				sizes[i] = bufs[i].Len() - offset
-			}
-			return count, nil
+			return handleVirtioRead(readInto[:n], bufs, tun.bufPool, offset)
 		} else {
-			sizes[0] = n
+			bufs[0].Size = n
 			return 1, nil
 		}
 	}

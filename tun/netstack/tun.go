@@ -120,7 +120,7 @@ func (tun *netTun) Events() <-chan tun.Event {
 	return tun.events
 }
 
-func (tun *netTun) Read(bufs []*wgbuf.Buffer, sizes []int, offset int) (int, error) {
+func (tun *netTun) Read(bufs []*wgbuf.Buffer, offset int) (int, error) {
 	view, ok := <-tun.incomingPacket
 	if !ok {
 		return 0, os.ErrClosed
@@ -133,7 +133,7 @@ func (tun *netTun) Read(bufs []*wgbuf.Buffer, sizes []int, offset int) (int, err
 	if err != nil {
 		return 0, err
 	}
-	sizes[0] = n
+	bufs[0].Size = n
 	return 1, nil
 }
 

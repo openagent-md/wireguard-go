@@ -111,7 +111,7 @@ type chTun struct {
 
 func (t *chTun) File() *os.File { return nil }
 
-func (t *chTun) Read(bufs []*buffer.Buffer, sizes []int, offset int) (int, error) {
+func (t *chTun) Read(bufs []*buffer.Buffer, offset int) (int, error) {
 	select {
 	case <-t.c.closed:
 		return 0, os.ErrClosed
@@ -120,7 +120,7 @@ func (t *chTun) Read(bufs []*buffer.Buffer, sizes []int, offset int) (int, error
 			bufs[0] = buffer.New(make([]byte, buffer.MaxMessageSize), nil)
 		}
 		n := copy(bufs[0].Data()[offset:], msg)
-		sizes[0] = n
+		bufs[0].Size = n
 		return 1, nil
 	}
 }

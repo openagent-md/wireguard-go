@@ -46,6 +46,8 @@ type Recycler interface {
 type Buffer struct {
 	data     []byte
 	recycler Recycler
+
+	Size int // size of the read, excluding offset
 }
 
 // New creates a standalone Buffer.

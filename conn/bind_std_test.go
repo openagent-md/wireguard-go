@@ -19,13 +19,12 @@ func TestStdNetBindReceiveFuncAfterClose(t *testing.T) {
 	bind.Close()
 	bufs := make([]*buffer.Buffer, IdealBatchSize)
 	bufs[0] = buffer.New(make([]byte, buffer.MaxMessageSize), nil)
-	sizes := make([]int, IdealBatchSize)
 	eps := make([]Endpoint, IdealBatchSize)
 	for _, fn := range fns {
 		// The ReceiveFuncs must not access conn-related fields on StdNetBind
 		// unguarded. Close() nils the conn-related fields resulting in a panic
 		// if they violate the mutex.
-		fn(bufs, sizes, eps)
+		fn(bufs, eps)
 	}
 }
 

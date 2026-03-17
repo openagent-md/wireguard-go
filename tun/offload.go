@@ -107,7 +107,8 @@ func GSOSplit(in []byte, options GSOOptions, outBufs []*buffer.Buffer, pool buff
 			in[cSumAt], in[cSumAt+1] = 0, 0
 			binary.BigEndian.PutUint16(in[cSumAt:], ^Checksum(in[options.CsumStart:], initial))
 		}
-		copy(outBufs[0].Data()[outOffset:], in)
+		n := copy(outBufs[0].Data()[outOffset:], in)
+		outBufs[0].Size = n
 		return 1, nil
 	}
 
@@ -171,6 +172,7 @@ func GSOSplit(in []byte, options GSOOptions, outBufs []*buffer.Buffer, pool buff
 		if outBufs[i] == nil {
 			outBufs[i], _ = pool.Get(needed)
 		}
+		outBufs[i].Size = totalLen
 		out := outBufs[i].Data()[outOffset:]
 
 		copy(out, in[:iphLen])

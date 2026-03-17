@@ -29,7 +29,7 @@ type Device interface {
 	// Nil entries in bufs are allocated by the implementation.
 	// A nonzero offset can be used to instruct the Device on where to begin
 	// reading into each element of the bufs slice.
-	Read(bufs []*buffer.Buffer, sizes []int, offset int) (n int, err error)
+	Read(bufs []*buffer.Buffer, offset int) (n int, err error)
 
 	// Write one or more packets to the device (without any additional headers).
 	// On a successful write it returns the number of packets written. A nonzero

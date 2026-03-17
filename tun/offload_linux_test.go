@@ -248,8 +248,8 @@ func Test_handleVirtioRead(t *testing.T) {
 				t.Fatalf("got %d packets, wanted %d", n, len(tt.wantLens))
 			}
 			for i := range tt.wantLens {
-				if tt.wantLens[i]+offset != out[i].Len() {
-					t.Fatalf("wantLens[%d]: %d != outSizes: %d", i, tt.wantLens[i]+offset, out[i].Len())
+				if tt.wantLens[i] != out[i].Size {
+					t.Fatalf("wantLens[%d]: %d != outSizes: %d", i, tt.wantLens[i], out[i].Size)
 				}
 			}
 		})

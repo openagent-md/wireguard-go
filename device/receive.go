@@ -86,7 +86,6 @@ func (device *Device) RoutineReceiveIncoming(maxBatchSize int, recv conn.Receive
 
 	var (
 		bufs        = make([]*buffer.Buffer, maxBatchSize) // nil entries; recv allocates
-		sizes       = make([]int, maxBatchSize)
 		err         error
 		count       int
 		endpoints   = make([]conn.Endpoint, maxBatchSize)
@@ -99,7 +98,7 @@ func (device *Device) RoutineReceiveIncoming(maxBatchSize int, recv conn.Receive
 	}()
 
 	for {
-		count, err = recv(bufs, sizes, endpoints)
+		count, err = recv(bufs, endpoints)
 		if err != nil {
 			if errors.Is(err, net.ErrClosed) {
 				return
@@ -118,14 +117,14 @@ func (device *Device) RoutineReceiveIncoming(maxBatchSize int, recv conn.Receive
 		deathSpiral = 0
 
 		// handle each packet in the batch
-		for i, size := range sizes[:count] {
-			if size < MinMessageSize {
+		for i := 0; i < count; i++ {
+			if bufs[i].Size < MinMessageSize {
 				continue
 			}
 
 			// check size of packet
 
-			packet := bufs[i].Data()[:size]
+			packet := bufs[i].Data()[:bufs[i].Size]
 			msgType := binary.LittleEndian.Uint32(packet[:4])
 
 			switch msgType {
