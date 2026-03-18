@@ -98,7 +98,7 @@ func GSOSplit(in []byte, options GSOOptions, outBufs []*buffer.Buffer, pool buff
 	if options.GSOType == GSONone || payloadLen < int(options.GSOSize) {
 		needed := outOffset + len(in)
 		if outBufs[0] == nil {
-			outBufs[0] = pool.Get(needed)
+			outBufs[0], _ = pool.Get(needed)
 		}
 		if options.NeedsCsum {
 			// The initial value at the checksum offset should be summed with
@@ -169,7 +169,7 @@ func GSOSplit(in []byte, options GSOOptions, outBufs []*buffer.Buffer, pool buff
 		totalLen := int(options.HdrLen) + segmentDataLen
 		needed := outOffset + totalLen
 		if outBufs[i] == nil {
-			outBufs[i] = pool.Get(needed)
+			outBufs[i], _ = pool.Get(needed)
 		}
 		out := outBufs[i].Data()[outOffset:]
 

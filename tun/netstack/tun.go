@@ -127,7 +127,7 @@ func (tun *netTun) Read(bufs []*wgbuf.Buffer, sizes []int, offset int) (int, err
 	}
 
 	if bufs[0] == nil {
-		bufs[0] = wgbuf.New(make([]byte, wgbuf.MaxMessageSize))
+		bufs[0] = wgbuf.New(make([]byte, wgbuf.MaxMessageSize), nil)
 	}
 	n, err := view.Read(bufs[0].Data()[offset:])
 	if err != nil {

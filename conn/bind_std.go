@@ -45,7 +45,7 @@ type StdNetBind struct {
 	// these two fields are not guarded by mu
 	udpAddrPool sync.Pool
 	msgsPool    sync.Pool
-	bufPool     *buffer.FragmentPool
+	bufPool     buffer.Source
 
 	blackhole4 bool
 	blackhole6 bool
@@ -247,7 +247,7 @@ func (s *StdNetBind) receiveIP(
 			readAt := len(*msgs) - readBatch
 			for i := readAt; i < readAt+readBatch; i++ {
 				if bufs[i] == nil {
-					bufs[i] = s.bufPool.Get(buffer.MaxMessageSize)
+					bufs[i], _ = s.bufPool.Get(buffer.MaxMessageSize)
 				}
 				(*msgs)[i].Buffers[0] = bufs[i].Data()
 				(*msgs)[i].OOB = (*msgs)[i].OOB[:cap((*msgs)[i].OOB)]
@@ -263,7 +263,7 @@ func (s *StdNetBind) receiveIP(
 		} else {
 			for i := range bufs {
 				if bufs[i] == nil {
-					bufs[i] = s.bufPool.Get(buffer.MaxMessageSize)
+					bufs[i], _ = s.bufPool.Get(buffer.MaxMessageSize)
 				}
 				(*msgs)[i].Buffers[0] = bufs[i].Data()
 				(*msgs)[i].OOB = (*msgs)[i].OOB[:cap((*msgs)[i].OOB)]
@@ -275,7 +275,7 @@ func (s *StdNetBind) receiveIP(
 		}
 	} else {
 		if bufs[0] == nil {
-			bufs[0] = s.bufPool.Get(buffer.MaxMessageSize)
+			bufs[0], _ = s.bufPool.Get(buffer.MaxMessageSize)
 		}
 		msg := &(*msgs)[0]
 		msg.Buffers[0] = bufs[0].Data()
@@ -549,7 +549,7 @@ func splitCoalescedMessages(msgs []ipv6.Message, firstMsgAt int, getGSO getGSOFu
 			}
 			segLen := end - start
 			if bufs[n] == nil {
-				bufs[n] = pool.Get(segLen)
+				bufs[n], _ = pool.Get(segLen)
 			}
 			msgs[n].Buffers[0] = bufs[n].Data()
 			msgs[n].OOB = msgs[n].OOB[:cap(msgs[n].OOB)]

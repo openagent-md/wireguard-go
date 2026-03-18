@@ -34,19 +34,23 @@ const (
 
 // Source produces new Buffers.
 type Source interface {
-	Get(size int) *Buffer
+	Get(size int) (*Buffer, error)
+}
+
+type Recycler interface {
+	Recycle(*Buffer)
 }
 
 // Buffer is a reusable slice of bytes of fixed length.
 // The returned Data slice must not be retained past Release.
 type Buffer struct {
-	data    []byte
-	recycle func(*Buffer)
+	data     []byte
+	recycler Recycler
 }
 
-// New creates a standalone Buffer. Intended for use in tests.
-func New(b []byte) *Buffer {
-	return &Buffer{data: b}
+// New creates a standalone Buffer.
+func New(b []byte, recycler Recycler) *Buffer {
+	return &Buffer{data: b, recycler: recycler}
 }
 
 func (b *Buffer) Data() []byte {
@@ -58,9 +62,9 @@ func (b *Buffer) Len() int {
 }
 
 func (b *Buffer) Release() {
-	if b.recycle != nil {
-		memclr(b.data)
-		b.recycle(b)
+	if b.recycler != nil {
+		clear(b.data)
+		b.recycler.Recycle(b)
 	}
 }
 
@@ -88,12 +92,6 @@ func (a *Arena) Get(size int) []byte {
 }
 
 func (a *Arena) Flush() {
-	memclr(a.Buffer.Data()[:a.watermark])
+	clear(a.Buffer.Data()[:a.watermark])
 	a.watermark = 0
-}
-
-func memclr(b []byte) {
-	for i := range b {
-		b[i] = 0
-	}
 }

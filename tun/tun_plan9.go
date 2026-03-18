@@ -89,7 +89,7 @@ func (tun *NativeTun) Read(bufs []*buffer.Buffer, sizes []int, offset int) (int,
 		return 0, err
 	default:
 		if bufs[0] == nil {
-			bufs[0] = buffer.New(make([]byte, buffer.MaxMessageSize))
+			bufs[0] = buffer.New(make([]byte, buffer.MaxMessageSize), nil)
 		}
 		data := bufs[0].Data()
 		n, err := tun.dataFile.Read(data[offset:])

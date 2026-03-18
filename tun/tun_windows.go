@@ -162,7 +162,7 @@ retry:
 		switch err {
 		case nil:
 			if bufs[0] == nil {
-				bufs[0] = buffer.New(make([]byte, buffer.MaxMessageSize))
+				bufs[0] = buffer.New(make([]byte, buffer.MaxMessageSize), nil)
 			}
 			packetSize := len(packet)
 			copy(bufs[0].Data()[offset:], packet)

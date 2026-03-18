@@ -55,7 +55,7 @@ type NativeTun struct {
 	udpGROTable *udpGROTable
 	gro         groDisablementFlags
 
-	bufPool       *buffer.FragmentPool
+	bufPool       buffer.Source
 	coalescedBufs buffer.Arena
 }
 
@@ -441,7 +441,7 @@ func (tun *NativeTun) Read(bufs []*buffer.Buffer, sizes []int, offset int) (int,
 			readInto = tun.readBuff[:]
 		} else {
 			if bufs[0] == nil {
-				bufs[0] = tun.bufPool.Get(buffer.MaxMessageSize)
+				bufs[0], _ = tun.bufPool.Get(buffer.MaxMessageSize)
 			}
 			readInto = bufs[0].Data()[offset:]
 		}
@@ -595,6 +595,7 @@ func CreateTUN(name string, mtu int) (Device, error) {
 // CreateTUNFromFile creates a Device from an os.File with the provided MTU.
 func CreateTUNFromFile(file *os.File, mtu int) (Device, error) {
 	bufPool := buffer.NewFragmentPool()
+	arenaBuf, _ := bufPool.Get(32 * 16 << 10)
 	tun := &NativeTun{
 		tunFile:                 file,
 		events:                  make(chan Event, 5),
@@ -604,7 +605,7 @@ func CreateTUNFromFile(file *os.File, mtu int) (Device, error) {
 		udpGROTable:             newUDPGROTable(),
 		toWrite:                 make([]int, 0, conn.IdealBatchSize),
 		bufPool:                 bufPool,
-		coalescedBufs:           buffer.Arena{Buffer: bufPool.Get(32 * 16 << 10)},
+		coalescedBufs:           buffer.Arena{Buffer: arenaBuf},
 	}
 
 	name, err := tun.Name()
@@ -655,15 +656,16 @@ func CreateUnmonitoredTUNFromFD(fd int) (Device, string, error) {
 	}
 	file := os.NewFile(uintptr(fd), "/dev/tun")
 	bufPool := buffer.NewFragmentPool()
+	arenaBuf, _ := bufPool.Get(32 * 16 << 10)
 	tun := &NativeTun{
-		tunFile:     file,
-		events:      make(chan Event, 5),
-		errors:      make(chan error, 5),
-		tcpGROTable: newTCPGROTable(),
-		udpGROTable: newUDPGROTable(),
-		toWrite:     make([]int, 0, conn.IdealBatchSize),
+		tunFile:       file,
+		events:        make(chan Event, 5),
+		errors:        make(chan error, 5),
+		tcpGROTable:   newTCPGROTable(),
+		udpGROTable:   newUDPGROTable(),
+		toWrite:       make([]int, 0, conn.IdealBatchSize),
 		bufPool:       bufPool,
-		coalescedBufs: buffer.Arena{Buffer: bufPool.Get(32 * 16 << 10)},
+		coalescedBufs: buffer.Arena{Buffer: arenaBuf},
 	}
 	name, err := tun.Name()
 	if err != nil {

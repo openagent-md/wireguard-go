@@ -117,7 +117,7 @@ func (t *chTun) Read(bufs []*buffer.Buffer, sizes []int, offset int) (int, error
 		return 0, os.ErrClosed
 	case msg := <-t.c.Outbound:
 		if bufs[0] == nil {
-			bufs[0] = buffer.New(make([]byte, buffer.MaxMessageSize))
+			bufs[0] = buffer.New(make([]byte, buffer.MaxMessageSize), nil)
 		}
 		n := copy(bufs[0].Data()[offset:], msg)
 		sizes[0] = n

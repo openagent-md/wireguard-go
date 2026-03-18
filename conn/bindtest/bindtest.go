@@ -101,7 +101,7 @@ func (c *ChannelBind) makeReceiveFunc(ch chan []byte) conn.ReceiveFunc {
 			return 0, net.ErrClosed
 		case rx := <-ch:
 			if bufs[0] == nil {
-				bufs[0] = buffer.New(make([]byte, buffer.MaxMessageSize))
+				bufs[0] = buffer.New(make([]byte, buffer.MaxMessageSize), nil)
 			}
 			copied := copy(bufs[0].Data(), rx)
 			sizes[0] = copied

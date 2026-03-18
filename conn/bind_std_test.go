@@ -18,7 +18,7 @@ func TestStdNetBindReceiveFuncAfterClose(t *testing.T) {
 	}
 	bind.Close()
 	bufs := make([]*buffer.Buffer, IdealBatchSize)
-	bufs[0] = buffer.New(make([]byte, buffer.MaxMessageSize))
+	bufs[0] = buffer.New(make([]byte, buffer.MaxMessageSize), nil)
 	sizes := make([]int, IdealBatchSize)
 	eps := make([]Endpoint, IdealBatchSize)
 	for _, fn := range fns {
@@ -240,7 +240,7 @@ func Test_splitCoalescedMessages(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			bufs := make([]*buffer.Buffer, len(tt.msgs))
 			for i := range tt.msgs {
-				bufs[i] = buffer.New(tt.msgs[i].Buffers[0])
+				bufs[i] = buffer.New(tt.msgs[i].Buffers[0], nil)
 			}
 			got, err := splitCoalescedMessages(tt.msgs, 2, mockGetGSOSize, bufs, buffer.NewFragmentPool())
 			if err != nil && !tt.wantErr {

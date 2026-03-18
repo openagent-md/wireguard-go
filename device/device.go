@@ -76,9 +76,8 @@ type Device struct {
 		outboundElementsContainer *WaitPool
 		inboundElements           *WaitPool
 		outboundElements          *WaitPool
+		messageBuffers            buffer.Source
 	}
-
-	internalPool *buffer.FragmentPool
 
 	queue struct {
 		encryption *outboundQueue
@@ -304,7 +303,6 @@ func NewDevice(tunDevice tun.Device, bind conn.Bind, logger *Logger) *Device {
 	device.indexTable.Init()
 
 	device.PopulatePools()
-	device.internalPool = buffer.NewFragmentPool()
 
 	// create queues
 

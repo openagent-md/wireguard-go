@@ -287,7 +287,7 @@ func Fuzz_handleGRO(f *testing.F) {
 	f.Fuzz(func(t *testing.T, pkt0, pkt1, pkt2, pkt3, pkt4, pkt5, pkt6, pkt7, pkt8, pkt9, pkt10, pkt11 []byte, gro int, offset int) {
 		pkts := [][]byte{pkt0, pkt1, pkt2, pkt3, pkt4, pkt5, pkt6, pkt7, pkt8, pkt9, pkt10, pkt11}
 		toWrite := make([]int, 0, len(pkts))
-		arena := &buffer.Arena{Buffer: buffer.New(make([]byte, 1<<20))}
+		arena := &buffer.Arena{Buffer: buffer.New(make([]byte, 1<<20), nil)}
 		handleGRO(pkts, offset, newTCPGROTable(), newUDPGROTable(), groDisablementFlags(gro), &toWrite, arena)
 		if len(toWrite) > len(pkts) {
 			t.Errorf("len(toWrite): %d > len(pkts): %d", len(toWrite), len(pkts))
@@ -505,7 +505,7 @@ func Test_handleGRO(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			toWrite := make([]int, 0, len(tt.pktsIn))
-			arena := &buffer.Arena{Buffer: buffer.New(make([]byte, 1<<20))}
+			arena := &buffer.Arena{Buffer: buffer.New(make([]byte, 1<<20), nil)}
 			err := handleGRO(tt.pktsIn, offset, newTCPGROTable(), newUDPGROTable(), tt.gro, &toWrite, arena)
 			if err != nil {
 				if tt.wantErr {

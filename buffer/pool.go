@@ -16,27 +16,29 @@ type FragmentPool struct {
 	maxPool sync.Pool
 }
 
+type poolRecycler struct {
+	*sync.Pool
+}
+
+func (p *poolRecycler) Recycle(b *Buffer) {
+	p.Put(b)
+}
+
 func NewFragmentPool() *FragmentPool {
-	recycle := func(p *sync.Pool) func(*Buffer) {
-		return func(b *Buffer) {
-			b.data = b.data[:cap(b.data)]
-			p.Put(b)
-		}
-	}
 	p := new(FragmentPool)
 	p.minPool.New = func() any {
-		return &Buffer{data: make([]byte, min), recycle: recycle(&p.minPool)}
+		return &Buffer{data: make([]byte, min), recycler: &poolRecycler{&p.minPool}}
 	}
 	p.midPool.New = func() any {
-		return &Buffer{data: make([]byte, mid), recycle: recycle(&p.midPool)}
+		return &Buffer{data: make([]byte, mid), recycler: &poolRecycler{&p.midPool}}
 	}
 	p.maxPool.New = func() any {
-		return &Buffer{data: make([]byte, max), recycle: recycle(&p.maxPool)}
+		return &Buffer{data: make([]byte, max), recycler: &poolRecycler{&p.maxPool}}
 	}
 	return p
 }
 
-func (p *FragmentPool) Get(size int) *Buffer {
+func (p *FragmentPool) Get(size int) (*Buffer, error) {
 	var buf *Buffer
 	switch {
 	case size <= min:
@@ -46,8 +48,8 @@ func (p *FragmentPool) Get(size int) *Buffer {
 	case size <= max:
 		buf = p.maxPool.Get().(*Buffer)
 	default:
-		return &Buffer{data: make([]byte, size)}
+		return &Buffer{data: make([]byte, size)}, nil
 	}
 	buf.data = buf.data[:size]
-	return buf
+	return buf, nil
 }

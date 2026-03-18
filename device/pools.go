@@ -7,6 +7,8 @@ package device
 
 import (
 	"sync"
+
+	"github.com/tailscale/wireguard-go/buffer"
 )
 
 type WaitPool struct {
@@ -61,6 +63,7 @@ func (device *Device) PopulatePools() {
 	device.pool.outboundElements = NewWaitPool(PreallocatedBuffersPerPool, func() any {
 		return new(QueueOutboundElement)
 	})
+	device.pool.messageBuffers = buffer.NewFragmentPool()
 }
 
 func (device *Device) GetInboundElementsContainer() *QueueInboundElementsContainer {
@@ -89,6 +92,14 @@ func (device *Device) PutOutboundElementsContainer(c *QueueOutboundElementsConta
 	}
 	c.elems = c.elems[:0]
 	device.pool.outboundElementsContainer.Put(c)
+}
+
+func (device *Device) GetMessageBuffer(size int) *buffer.Buffer {
+	b, err := device.pool.messageBuffers.Get(size)
+	if err != nil {
+		panic("failed to get buffer: " + err.Error())
+	}
+	return b
 }
 
 func (device *Device) GetInboundElement() *QueueInboundElement {

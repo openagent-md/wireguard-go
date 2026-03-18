@@ -65,7 +65,7 @@ type QueueOutboundElementsContainer struct {
 
 func (device *Device) NewOutboundElement() *QueueOutboundElement {
 	elem := device.GetOutboundElement()
-	elem.buf = device.internalPool.Get(MaxMessageSize)
+	elem.buf = device.GetMessageBuffer(MaxMessageSize)
 	elem.nonce = 0
 	// keypair and peer were cleared (if necessary) by clearPointers.
 	return elem
@@ -129,7 +129,7 @@ func (peer *Peer) SendHandshakeInitiation(isRetry bool) error {
 		return err
 	}
 
-	buf := peer.device.internalPool.Get(MessageEncapsulatingTransportSize + MessageInitiationSize)
+	buf := peer.device.GetMessageBuffer(MessageEncapsulatingTransportSize + MessageInitiationSize)
 	packet := buf.Data()[MessageEncapsulatingTransportSize:]
 	_ = msg.marshal(packet)
 	peer.cookieGenerator.AddMacs(packet)
@@ -160,7 +160,7 @@ func (peer *Peer) SendHandshakeResponse() error {
 		return err
 	}
 
-	buf := peer.device.internalPool.Get(MessageEncapsulatingTransportSize + MessageResponseSize)
+	buf := peer.device.GetMessageBuffer(MessageEncapsulatingTransportSize + MessageResponseSize)
 	packet := buf.Data()[MessageEncapsulatingTransportSize:]
 	_ = response.marshal(packet)
 	peer.cookieGenerator.AddMacs(packet)
@@ -195,7 +195,7 @@ func (device *Device) SendHandshakeCookie(initiatingElem *QueueHandshakeElement)
 		return err
 	}
 
-	buf := device.internalPool.Get(MessageEncapsulatingTransportSize + MessageCookieReplySize)
+	buf := device.GetMessageBuffer(MessageEncapsulatingTransportSize + MessageCookieReplySize)
 	packet := buf.Data()[MessageEncapsulatingTransportSize:]
 	_ = reply.marshal(packet)
 
