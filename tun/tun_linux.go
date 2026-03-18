@@ -588,7 +588,7 @@ func CreateTUN(name string, mtu int) (Device, error) {
 // CreateTUNFromFile creates a Device from an os.File with the provided MTU.
 func CreateTUNFromFile(file *os.File, mtu int) (Device, error) {
 	bufPool := buffer.NewFragmentPool()
-	arenaBuf, _ := bufPool.Get(32 * 16 << 10)
+	arenaBuf, _ := bufPool.Get(32 * 65 << 10) // 32 buffers of coalesced size
 	tun := &NativeTun{
 		tunFile:                 file,
 		events:                  make(chan Event, 5),
@@ -649,7 +649,7 @@ func CreateUnmonitoredTUNFromFD(fd int) (Device, string, error) {
 	}
 	file := os.NewFile(uintptr(fd), "/dev/tun")
 	bufPool := buffer.NewFragmentPool()
-	arenaBuf, _ := bufPool.Get(32 * 16 << 10)
+	arenaBuf, _ := bufPool.Get(32 * 65 << 10) // 32 buffers of coalesced size
 	tun := &NativeTun{
 		tunFile:       file,
 		events:        make(chan Event, 5),
