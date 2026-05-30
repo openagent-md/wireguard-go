@@ -8,8 +8,6 @@ package device
 import (
 	"container/list"
 	"errors"
-	"net/netip"
-	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -26,12 +24,6 @@ type Peer struct {
 	txBytes           atomic.Uint64  // bytes send to peer (endpoint)
 	rxBytes           atomic.Uint64  // bytes received from peer
 	lastHandshakeNano atomic.Int64   // nano seconds since epoch
-
-	// deleteOnIdle indicates whether the peer should be deleted when idle
-	// because it was auto-created via a Device.PeerLookupFunc.
-	//
-	// This field should only be set once, before the peer is started.
-	deleteOnIdle bool
 
 	endpoint struct {
 		sync.Mutex
@@ -52,14 +44,7 @@ type Peer struct {
 	}
 
 	state struct {
-		sync.Mutex // protects against concurrent Start/Stop, and fields below
-
-		allowedIPs []netip.Prefix
-
-		// testAllowedIP, if non-nil, is used to test whether the peer is
-		// allowed to send a packet from the given IP address. It can be read
-		// without locking, but must be set with the state mutex locked.
-		testAllowedIP atomic.Pointer[func(netip.Addr) bool]
+		sync.Mutex // protects against concurrent Start/Stop
 	}
 
 	queue struct {
@@ -102,7 +87,7 @@ func (device *Device) NewPeer(pk NoisePublicKey) (*Peer, error) {
 	// map public key
 	_, ok := device.peers.keyMap[pk]
 	if ok {
-		return nil, errAddExistingPeer
+		return nil, errors.New("adding existing peer")
 	}
 
 	// pre-compute DH
@@ -128,30 +113,6 @@ func (device *Device) NewPeer(pk NoisePublicKey) (*Peer, error) {
 	return peer, nil
 }
 
-// SetAllowedIPs sets the allowed IP prefixes for this peer.
-//
-// If the allowedIPs are unchanged since the last call, this method is a no-op.
-// It's the caller's responsibility to ensure that no two peers have duplicate
-// allowed IPs. If so, the last writer wins.
-func (p *Peer) SetAllowedIPs(allowedIPs []netip.Prefix) {
-	p.state.Lock()
-	defer p.state.Unlock()
-
-	if slices.Equal(p.state.allowedIPs, allowedIPs) {
-		return
-	}
-	p.device.allowedips.setPeerPrefixes(p, allowedIPs)
-
-	allowedIPs = slices.Clone(allowedIPs) // avoid retaining caller's slice
-	p.state.allowedIPs = allowedIPs
-
-	f := mkIPInCIDRsTestFunc(allowedIPs)
-	p.state.testAllowedIP.Store(&f)
-}
-
-// SendBuffers sends buffers to peer. WireGuard packet data in each element of
-// buffers must be preceded by MessageEncapsulatingTransportSize number of
-// bytes.
 func (peer *Peer) SendBuffers(buffers [][]byte) error {
 	peer.device.net.RLock()
 	defer peer.device.net.RUnlock()
@@ -172,7 +133,7 @@ func (peer *Peer) SendBuffers(buffers [][]byte) error {
 	}
 	peer.endpoint.Unlock()
 
-	err := peer.device.net.bind.Send(buffers, endpoint, MessageEncapsulatingTransportSize)
+	err := peer.device.net.bind.Send(buffers, endpoint)
 	if err == nil {
 		var totalLen uint64
 		for _, b := range buffers {

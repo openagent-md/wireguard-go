@@ -21,33 +21,26 @@ type archChecksumDetails struct {
 	f         func([]byte, uint16) uint16
 }
 
-func fillRandomBuffer(seed int64, buf []byte) {
+func deterministicRandomBytes(seed int64, length int) []byte {
 	rng := rand.New(rand.NewSource(seed))
+	buf := make([]byte, length)
 	n, err := rng.Read(buf)
 	if err != nil {
 		panic(err)
 	}
-	if n != len(buf) {
+	if n != length {
 		panic("incomplete random buffer")
 	}
-}
-
-func deterministicRandomBytes(seed int64, length int) []byte {
-	buf := make([]byte, length)
-	fillRandomBuffer(seed, buf)
 	return buf
 }
 
 func getPageAlignedRandomBytes(seed int64, length int) []byte {
 	alignment := syscall.Getpagesize()
-	buf := make([]byte, length+(alignment-1))
+	buf := deterministicRandomBytes(seed, length+(alignment-1))
 	bufPtr := uintptr(unsafe.Pointer(&buf[0]))
 	alignedBufPtr := (bufPtr + uintptr(alignment-1)) & ^uintptr(alignment-1)
 	alignedStart := int(alignedBufPtr - bufPtr)
-
-	buf = buf[alignedStart : alignedStart+length]
-	fillRandomBuffer(seed, buf)
-	return buf
+	return buf[alignedStart:]
 }
 
 func TestChecksum(t *testing.T) {
