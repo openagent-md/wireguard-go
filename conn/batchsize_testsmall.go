@@ -4,7 +4,7 @@
  *
  * Copyright (C) 2017-2023 WireGuard LLC. All Rights Reserved.
  *
- * Modified by Coder for test environments to reduce memory usage.
+ * Modified by Lattice for test environments to reduce memory usage.
  */
 
 package conn
